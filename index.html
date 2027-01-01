@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="build" content="f79ad5b1876d">
+<meta name="build" content="1029428d2693">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#fffdf7">
 <title>Nét Vẽ Biết Đi</title>
@@ -3380,8 +3380,8 @@ function sheet(list, line) {
 }
 /* ảnh nông trại: vẽ riêng một bức chỉ có khung cảnh, không có hàng nút */
 function farmShot() {  const cv = mkCanvas(canvas.width, canvas.height), c = hook(cv.getContext('2d')), d = canvas.width / W; c.setTransform(d, 0, 0, d, 0, 0); thOn = true; try { drawFarm(c, clock); } finally { thOn = false; } return cv; }
-function savePng(cv, name) { cv.toBlob(bl => { if (!bl) return; const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = name + '.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('💾 Đã lưu ảnh về máy!'); }); }
-function printCv(cv) { const A = [].concat(cv), f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:1px;height:1px;right:0;bottom:0;border:0;opacity:0'; f.srcdoc = `<style>@page{margin:8mm}body{margin:0;text-align:center}div{break-after:page}div:last-child{break-after:auto}img{max-width:100%;max-height:97vh}</style>${A.map(q => `<div><img src="${q.toDataURL('image/png')}"></div>`).join('')}`; f.onload = () => { const w = f.contentWindow; Promise.all([...w.document.images].map(m => m.decode ? m.decode().catch(() => 0) : 0)).then(() => { w.focus(); w.print(); }); setTimeout(() => f.remove(), 60000); }; document.body.appendChild(f); }
+function savePng(cv, name) { cv.toBlob(bl => { if (cv !== canvas && bl) cv.width = cv.height = 0; if (!bl) return; const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = name + '.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('💾 Đã lưu ảnh về máy!'); }); }
+function printCv(cv) { const A = [].concat(cv), f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:1px;height:1px;right:0;bottom:0;border:0;opacity:0'; f.srcdoc = `<style>@page{margin:8mm}body{margin:0;text-align:center}div{break-after:page}div:last-child{break-after:auto}img{max-width:100%;max-height:97vh}</style>${A.map(q => { if (typeof q === 'function') q = q(); const u = q.toDataURL(A.length > 2 ? 'image/jpeg' : 'image/png', 0.9); if (q !== canvas) q.width = q.height = 0; return `<div><img src="${u}"></div>`; }).join('')}`; f.onload = () => { const w = f.contentWindow; Promise.all([...w.document.images].map(m => m.decode ? m.decode().catch(() => 0) : 0)).then(() => { w.focus(); w.print(); }); setTimeout(() => f.remove(), 60000); }; document.body.appendChild(f); }
 const askPrint = list => { app = 'pause'; GAME.pl = list; showCard(`<h2>In tranh</h2><p class="sub">In ${list.length} bức${list.length > 8 ? `, hết ${Math.ceil(list.length / 8)} tờ giấy` : ''}. Bạn muốn in kiểu nào?</p><div class="row"><button class="btn pri" data-act="prLine">🖍 Nét trắng đen để tô</button><button class="btn" data-act="prCol">🌈 Tranh màu</button><button class="btn ghost" data-act="sayNo">Thôi</button></div>`); };
 const slug = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^a-zA-Z0-9]+/g, '-').toLowerCase();
 
@@ -6140,7 +6140,7 @@ const GAME = {
     if (a === 'duel') { duelGo(+el.dataset.m); return true; } if (a === 'nap') { napGo(+el.dataset.i, +el.dataset.no || 1); return true; } if (a === 'labM') { hideCard(); app = 'play'; NP = null; strokes = []; scene = 'farm'; layout(); hudUp(); openLab(+el.dataset.i); return true; } if (a === 'napAll') { hideCard(); app = 'play'; NP = null; strokes = []; scene = 'farm'; layout(); hudUp(); openNap(); return true; }
     if (a === 'brain') { brainGo(el.dataset.m); return true; } if (a === 'brainMenu') { BQ = null; scene = 'farm'; layout(); hudUp(); openBrain(); return true; } if (a === 'quizAgain') { hideCard(); app = 'play'; quizNew(); return true; } if (a === 'goFarm') { hideCard(); app = 'play'; QZ = BQ = DU = RL = NP = null; strokes = []; hist = []; scene = 'farm'; layout(); hudUp(); return true; }
     if (a === 'dayGo') { hideCard(); app = 'play'; dayP = GAME.dp; dayR = 0; RU = null; tpl = gen = null; strokes = []; hist = []; scene = 'draw'; layout(); return true; } if (a === 'dayAlt') { openDay(pick(DAYS)); return true; } if (a === 'theme') { libT = +el.dataset.i; hideCard(); app = 'play'; layout(); return true; }
-    if (a === 'delYes') { galLS.l.splice(picI, 1); saveLS('vgs_gal', galLS); hideCard(); app = 'play'; scene = 'gal'; layout(); hudUp(); return true; } if (a === 'prLine' || a === 'prCol') { hideCard(); app = 'play'; const L8 = GAME.pl, Q8 = []; for (let i = 0; i < L8.length; i += 8) Q8.push(sheet(L8.slice(i, i + 8), a === 'prLine' ? 1 : 0)); printCv(Q8); if (galS) { galS = null; layout(); } return true; }
+    if (a === 'delYes') { galLS.l.splice(picI, 1); saveLS('vgs_gal', galLS); hideCard(); app = 'play'; scene = 'gal'; layout(); hudUp(); return true; } if (a === 'prLine' || a === 'prCol') { hideCard(); app = 'play'; const L8 = GAME.pl, Q8 = []; for (let i = 0; i < L8.length; i += 8) Q8.push(() => sheet(L8.slice(i, i + 8), a === 'prLine' ? 1 : 0)); printCv(Q8); if (galS) { galS = null; layout(); } return true; }
     if (a === 'sayMore') { const q = document.querySelector('.sayc'); if (q) q.innerHTML = sayChips(); return true; }
     if (a === 'sayEx') { lastSay = el.dataset.s; sayGo(lastSay, rint(1, 900)); return true; }
     if (a === 'sayOk') { const v = $('sayTx').value.trim(); sayGo(v || pick(SAYS), v && v === lastSay ? paintSeed + 1 : rint(1, 900)); return true; }
