@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="build" content="8cf68c153205">
+<meta name="build" content="76301538e46b">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#fffdf7">
 <title>Nét Vẽ Biết Đi</title>
@@ -2437,7 +2437,7 @@ function pour(q) {
 function rub(q, first) {
   const r = clamp(SIZES[szi][0] * 1.1, 9, 19); let hit = 0; const out = [];
   for (const s of strokes) { if (nearS(s, q[0], q[1]) > r + s.w * 0.3) { out.push(s); continue; } hit = 1; const D = []; s.p.forEach((p, i) => { const b = s.p[i + 1]; D.push(p); if (b) { const n = Math.floor(Math.hypot(b[0] - p[0], b[1] - p[1]) / 5); for (let k = 1; k < n; k++) D.push([lerp(p[0], b[0], k / n), lerp(p[1], b[1], k / n)]); } }); let run = []; const keep = () => { if (run.length > 2 && lenOf(run) > 5) out.push({ ...pk(s), p: run, f: closed(run) ? s.f : 0 }); run = []; }; for (const p of D) Math.hypot(p[0] - q[0], p[1] - q[1]) < r + s.w * 0.3 ? keep() : run.push(p); keep(); }
-  if (hit) { strokes = out; if (clock - tapT > 0.07) { tapT = clock; sfx.scratch(); } } else if (first) for (let i = strokes.length - 1; i >= 0; i--) if (strokes[i].f !== 0 && fillable(strokes[i]) && inPoly(strokes[i].p, q[0], q[1])) { strokes[i] = { ...strokes[i], f: 0 }; sfx.pop(0); break; }
+  if (hit) strokes = out; else if (first) for (let i = strokes.length - 1; i >= 0; i--) if (strokes[i].f !== 0 && fillable(strokes[i]) && inPoly(strokes[i].p, q[0], q[1])) { strokes[i] = { ...strokes[i], f: 0 }; sfx.pop(0); break; }
   if (!strokes.length) gen = null;
 }
 /* biểu tượng tự vẽ theo nét bút của game */
@@ -2481,7 +2481,7 @@ function sayGo(text, seed) {
   lastSay = text; paintSeed = seed; const P = paint(text, seed, 0, 1); hideCard(); app = 'play'; stickMode = false; palOpen = false; if (scene !== 'draw') { scene = 'draw'; hist = []; } else if (strokes.length) snap(); scene = 'draw'; says = null; gen = P; strokes = []; auto = { S: P.S, i: 0, j: 0, v: P.S.reduce((s, k) => s + k.p.length + 5, 0) / 3.4, acc: 0 }; layout(); hudUp();
 }
 function autoTick(dt) {
-  auto.acc += auto.v * dt; while (auto && auto.acc > 0) { const s = auto.S[auto.i]; if (!s) { autoEnd(); return; } const n = s.p.length - auto.j; if (auto.acc >= n + 5) { auto.acc -= n + 5; auto.i++; auto.j = 0; if (s.f && clock - tapT > 0.1) { tapT = clock; sfx.pop(auto.i % 5); } } else { if (n > 0) { auto.j = Math.min(s.p.length, auto.j + Math.ceil(Math.min(auto.acc, n))); auto.acc = 0; if (clock - tapT > 0.07) { tapT = clock; sfx.scratch(); } } break; } }
+  auto.acc += auto.v * dt; while (auto && auto.acc > 0) { const s = auto.S[auto.i]; if (!s) { autoEnd(); return; } const n = s.p.length - auto.j; if (auto.acc >= n + 5) { auto.acc -= n + 5; auto.i++; auto.j = 0; if (s.f && clock - tapT > 0.1) { tapT = clock; sfx.pop(auto.i % 5); } } else { if (n > 0) { auto.j = Math.min(s.p.length, auto.j + Math.ceil(Math.min(auto.acc, n))); auto.acc = 0; pnMove(); } break; } }
   if (auto) { strokes = auto.S.slice(0, auto.i); const s = auto.S[auto.i]; if (s && auto.j > 1) strokes.push({ ...s, f: 0, p: s.p.slice(0, auto.j), part: 1 }); }
 }
 function autoEnd() { if (!auto) return; strokes = auto.S.map(s => ({ ...s })); auto = null; kitGood(); toast(gen.near ? `🔎 Mình đoán bạn muốn vẽ <b>${WHO[gen.near].n.toLowerCase()}</b>. Chưa đúng thì gõ lại giúp mình nhé!` : gen.known ? '✨ Xong! Sửa thêm, hoặc bấm <b>con mắt</b> nhé.' : '💭 Thứ này mình chưa gặp bao giờ nên <b>tưởng tượng</b> ra đó! Bấm <b>🪄</b> để xem kiểu khác, hoặc sửa lại theo ý bạn.', 4500); }
@@ -2671,7 +2671,7 @@ function quizNew() { QZ = { i: -1, n: 8, sc: 0, hide: QZ ? QZ.hide : 0, used: []
 function quizNext() { const g = pick(LIB), L0 = g.k.filter(k => !QZ.used.includes(k)); if (++QZ.i >= QZ.n) { const best = Math.max(quizLS.b, QZ.sc), rec = QZ.sc > quizLS.b; quizLS.b = best; saveLS('vgs_quiz', quizLS); app = 'pause'; showCard(`<h2>${QZ.sc >= 18 ? 'Mắt thần!' : QZ.sc >= 10 ? 'Đoán giỏi quá!' : 'Chơi lại là giỏi ngay!'}</h2><p class="dayq">${QZ.sc}/${QZ.n * 3} điểm</p><p class="sub">${rec ? '🏆 Kỉ lục mới!' : 'Kỉ lục: ' + best}</p><div class="row"><button class="btn pri" data-act="quizAgain">❓ Đố tiếp</button><button class="btn ghost" data-act="goFarm">🏡 Về trại</button></div>`); return; } const k = pick(L0.length ? L0 : g.k), o = g.k.filter(q => q !== k).sort(() => Math.random() - 0.5).slice(0, 3).concat(k).sort(() => Math.random() - 0.5); QZ.used.push(k); Object.assign(QZ, { k, P: sample(k), o, t: 0, d: 13, st: 'ask', bad: [], kr: null, line: pick(['Đố bạn biết tui là ai?', 'Nhìn kĩ nha, tui sắp lộ rồi!', 'Đoán nhanh được nhiều điểm đó!', 'Gợi ý: tui rất đẹp trai!', 'Mới vẽ cái nền thôi, chưa gì đã run rồi?']) }); hudUp(); layout(); }
 function quizPick(k) { if (QZ.st !== 'ask') return; if (k === QZ.k) quizEnd(1); else { QZ.bad.push(k); kitSfx.fail(); QZ.line = pick(['Trật lất! Nhìn lại coi!', `${WHO[k].n} nào mà như vậy?`, 'Tui buồn nha!', 'Gần đúng… đùa đó, sai bét!']); if (QZ.bad.length > 1) quizEnd(0); else layout(); } }
 function quizEnd(win) { const u = QZ.t / QZ.d, p = win ? (QZ.hide ? 1 : (u < 0.4 ? 3 : u < 0.75 ? 2 : 1) - (QZ.bad.length ? 1 : 0)) : 0; QZ.pt = Math.max(win ? 1 : 0, p); QZ.sc += QZ.pt; QZ.st = win ? 'ok' : 'no'; QZ.t = QZ.d; QZ.kr = crOf(QZ.P, 5); QZ.kr.z = 1; QZ.kr.vz = 420; QZ.line = win ? pick(['Ồ, sao bạn biết hay vậy!', 'Chuẩn không cần chỉnh!', 'Lộ mất rồi!']) : `Tui là ${WHO[QZ.k].n.toLowerCase()} mà!`; speak(QZ.kr, QZ.line, 3); if (win) { kitGood(); burst(W / 2, area.y + area.h * 0.4, FUN, 40, 1.2); } sfx.cry(QZ.kr); hudUp(); layout(); }
-function quizTick(dt) { if (QZ.st === 'ask') { QZ.t = Math.min(QZ.d, QZ.t + dt); if (QZ.t < QZ.d && clock - tapT > 0.09) { tapT = clock; sfx.scratch(); } } else if (QZ.kr) { stepCr(QZ.kr, dt, 1); } }
+function quizTick(dt) { if (QZ.st === 'ask') { QZ.t = Math.min(QZ.d, QZ.t + dt); if (QZ.t < QZ.d) pnMove(); } else if (QZ.kr) { stepCr(QZ.kr, dt, 1); } }
 function drawQuiz(c, t) {
   bgDraw(c, 'page' + th, themed(g => pageBg(g))); const p = paper(), k = Math.min(p.w / 300, (p.h - 50) / 226); panel(c, p); txt(c, `Câu ${QZ.i + 1}/${QZ.n}`, p.x + 14, p.y + 20, 16, INK, { al: 'left', w: 800 });
   if (QZ.st === 'ask') { const u = QZ.t / QZ.d, S = partS(QZ.P.S, u); c.save(); c.translate(W / 2, p.y + p.h - 92 * k); c.scale(k, k); drawPic(c, QZ.P, t, S); if (S.length && u < 1) { const l = S[S.length - 1].p, e = l[l.length - 1]; raw(() => { c.save(); c.translate(e[0], e[1]); c.rotate(0.35 + Math.sin(t * 24) * 0.08); ico(c, 'br', 11, -15, 17, t); c.restore(); }); } c.restore(); { const nq = p.w < 520; txt(c, QZ.line, W / 2, p.y + (nq ? 46 : 22), clamp(W * 0.03, 15, 24), '#e4572e', { w: 800, max: p.w - (nq ? 24 : 180) }); }; raw(() => { const w = p.w - 28; c.fillStyle = th === 'B' ? 'rgba(57,64,77,.15)' : 'rgba(255,255,255,.15)'; roundRect(c, p.x + 14, p.y + p.h - 14, w, 7, 3.5); c.fill(); c.fillStyle = u < 0.4 ? '#43a047' : u < 0.75 ? '#fb8c00' : '#e53935'; roundRect(c, p.x + 14, p.y + p.h - 14, Math.max(7, w * (1 - u)), 7, 3.5); c.fill(); }); }
@@ -3218,9 +3218,9 @@ function drawDuel(c, t) {
   if (st === 'draw') raw(() => { const u = DU.left / (DU.both ? 45 : 35), y = p.y + p.h + 1; c.fillStyle = u < 0.25 ? '#e53935' : '#43a047'; roundRect(c, p.x + 6, y, Math.max(6, (p.w - 12) * u), 7, 3.5); c.fill(); });
 }
 const duelPen = {
-  down(x, y, id) { if (DU.st !== 'draw') return; const i = DU.both ? [0, 1].find(j => inR(duP(j), x, y)) : DU.who; if (i === undefined || DU.dn[i] || !inR(duP(i), x, y)) return; const v = duV(duP(i)), s = { c: INK, w: 6, p: [[(x - v.x) / v.k, (y - v.y) / v.k]] }; DU.S[i].push(s); DU.cur[id] = { s, i, v, x, y }; },
-  move(x, y, id) { const u = DU.cur[id]; if (!u || Math.hypot(x - u.x, y - u.y) < 3 || u.s.p.length > 700) return; const q = duP(u.i); u.x = x; u.y = y; u.s.p.push([(clamp(x, q.x + 4, q.x + q.w - 4) - u.v.x) / u.v.k, (clamp(y, q.y + 4, q.y + q.h - 4) - u.v.y) / u.v.k]); if (clock - tapT > 0.06) { tapT = clock; sfx.scratch(); } },
-  up(x, y, id) { delete DU.cur[id]; }
+  down(x, y, id) { if (DU.st !== 'draw') return; const i = DU.both ? [0, 1].find(j => inR(duP(j), x, y)) : DU.who; if (i === undefined || DU.dn[i] || !inR(duP(i), x, y)) return; const v = duV(duP(i)), s = { c: INK, w: 6, p: [[(x - v.x) / v.k, (y - v.y) / v.k]] }; DU.S[i].push(s); pnDown(); DU.cur[id] = { s, i, v, x, y }; },
+  move(x, y, id) { const u = DU.cur[id]; if (!u || Math.hypot(x - u.x, y - u.y) < 3 || u.s.p.length > 700) return; const q = duP(u.i); u.x = x; u.y = y; u.s.p.push([(clamp(x, q.x + 4, q.x + q.w - 4) - u.v.x) / u.v.k, (clamp(y, q.y + 4, q.y + q.h - 4) - u.v.y) / u.v.k]); pnMove(x, y); },
+  up(x, y, id) { delete DU.cur[id]; pnUp(); }
 };
 
 /* ---------- vẽ nối tiếp: gấp giấy làm ba ---------- */
@@ -4643,6 +4643,48 @@ function pondFx(c, t) { const p = pond(); raw(() => { c.lineCap = 'round'; c.lin
 function wakeD(d) { if (herd.length >= MAXFARM) { toast('🏡 Trại đủ ' + MAXFARM + ' con rồi!'); return; } deco = deco.filter(q => q !== d); const k = mkCr({ n: d.n, e: 2, seed: rint(0, 999), s: d.s.map(pk), x: d.x, y: d.y }); k.hb = inPd(d.x, d.y) ? 'nuoc' : hbOf(k); k.vz = 560 * crS(k); k.z = 1; k.st = 'idle'; k.t = 1; k.yell = k.wow = 1; herd.push(k); saveFarm(); hudUp(); sfx.cry(k); speak(k, rb('wk', ['Tui sống dậy rồi!', 'Ngủ đã quá, chạy thôi!', 'Ủa, tui có chân hả?']), 2.2); puff(k.x, k.y, 10); }
 if (!store.mig) { let n = 0; for (const f of store.farms) { f.list = f.list || []; const D = f.deco || []; f.deco = D.filter(d => { if (!d || d.k !== 'me' || !Array.isArray(d.s) || !d.s.length || f.list.length >= MAXFARM) return true; f.list.push({ n: d.n, e: 2, seed: rint(0, 999), s: d.s }); n++; return false; }); } store.mig = 1; if (n) saveLS('vgs_farm', store); }
 
+/* ---------- tiếng vẽ: ma sát liền mạch, to nhỏ và sáng tối theo tốc độ tay ----------
+   chi: bút chì trên giấy · co: cọ lông trên giấy · phan: phấn trên bảng · tay: cục tẩy · khan: khăn lau bảng */
+const PNK = {
+  /* gr: số hạt mỗi giây, tc: độ dài hạt (giây), ct: độ gai, sw: độ dập dềnh, bd: tiếng vang của mặt bàn hay mặt bảng */
+  chi: { gr: 1500, tc: 0.0011, ct: 1.5, sw: 0.35, hp: 520, lp: 7200, bd: [[310, 5, 0.5], [2600, 1.2, 0.55]], v: 0.3, lo: 2100, hi: 8600 },
+  co: { gr: 4200, tc: 0.003, ct: 0.5, sw: 0.6, hp: 260, lp: 3600, bd: [[420, 2, 0.5], [1500, 0.9, 0.5]], v: 0.27, lo: 900, hi: 4200 },
+  phan: { gr: 420, tc: 0.0024, ct: 3.2, sw: 0.45, hp: 380, lp: 8200, bd: [[430, 7, 0.9], [1180, 5, 0.8], [3100, 2.5, 0.6]], v: 0.34, lo: 2400, hi: 9500 },
+  tay: { gr: 150, tc: 0.007, ct: 1.6, sw: 0.5, hp: 180, lp: 2400, bd: [[260, 4, 0.9], [820, 2.5, 0.7]], v: 0.32, lo: 800, hi: 2800 },
+  khan: { gr: 5000, tc: 0.005, ct: 0.3, sw: 0.6, hp: 120, lp: 1500, bd: [[210, 2.5, 0.8]], v: 0.3, lo: 500, hi: 1900 }
+};
+const pnB = {}; let PN = null;
+function pnBuf(k) {
+  if (pnB[k]) return pnB[k]; const o = PNK[k], sr = AC.sampleRate, N = Math.floor(sr * 1.9), F = Math.floor(sr * 0.1), M = N + F, a = new Float32Array(M), de = Math.exp(-1 / (sr * o.tc)), pr = o.gr / sr; let e = 0, s0 = 0.5, s1 = 0.5, st = 0, sn = 1;
+  const hp = 1 - Math.exp(-TAU * o.hp / sr), lp = 1 - Math.exp(-TAU * o.lp / sr), R = o.bd.map(([f, q, g]) => { const w = TAU * f / sr, al = Math.sin(w) / (2 * q), a0 = 1 + al; return { b: al / a0, a1: -2 * Math.cos(w) / a0, a2: (1 - al) / a0, g, x1: 0, x2: 0, y1: 0, y2: 0 }; }); let h = 0, l = 0;
+  for (let i = 0; i < M; i++) { if (Math.random() < pr) { const r = Math.random(); e = Math.max(e, 0.15 + r * r * r); } e *= de; if (--st <= 0) { s0 = s1; s1 = Math.random(); st = sn = Math.floor(sr * rand(0.02, 0.07)); } const sl = lerp(s1, s0, st / sn), x = (Math.random() * 2 - 1) * (0.22 + e * o.ct) * (1 - o.sw + o.sw * sl); h += (x - h) * hp; l += (x - h - l) * lp; let y = l; for (const r of R) { const v = r.b * (x - r.x2) - r.a1 * r.y1 - r.a2 * r.y2; r.x2 = r.x1; r.x1 = x; r.y2 = r.y1; r.y1 = v; y += v * r.g * 2.2; } a[i] = y; }
+  /* nối đuôi vào đầu cho vòng lặp không bị khựng */
+  const b = AC.createBuffer(1, N, sr), d = b.getChannelData(0); let q = 0; for (let i = 0; i < N; i++) { d[i] = i < F ? a[i] * Math.sqrt(i / F) + a[N + i] * Math.sqrt(1 - i / F) : a[i]; q += d[i] * d[i]; } const g = 0.16 / (Math.sqrt(q / N) || 1); for (let i = 0; i < N; i++) d[i] = Math.max(-0.95, Math.min(0.95, d[i] * g)); return pnB[k] = b;
+}
+function pnKind(er) { return er ? (th === 'C' ? 'khan' : 'tay') : th === 'C' ? 'phan' : szi > 1 && !xs() && !(free && /brain|nap/.test(scene)) ? 'co' : 'chi'; }
+function pnOn(k) {
+  if (PN && PN.k === k) return PN; if (PN) { try { PN.g.gain.cancelScheduledValues(AC.currentTime); PN.g.gain.setTargetAtTime(0, AC.currentTime, 0.02); PN.s.stop(AC.currentTime + 0.2); } catch (e) { } }
+  const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = pnBuf(k); s.loop = true; f.type = 'lowpass'; f.Q.value = 0.5; f.frequency.value = PNK[k].lo; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(sfxBus); s.start(0, Math.random() * 1.5); return PN = { k, s, f, g, v: 0 };
+}
+/* đặt bút: một tiếng chạm nhỏ, mỗi chất liệu một kiểu */
+function pnDown(er) {
+  if (!ok()) return; const k = pnKind(er), t = AC.currentTime; pnOn(k); PN.v = 0; PN.x = undefined;
+  if (k === 'phan') { nz(t, 0.03, 0.3, { type: 'bandpass', f0: rand(1100, 1400), q: 3, attack: 0.001 }); nz(t, 0.05, 0.3, { type: 'bandpass', f0: 430, q: 5, attack: 0.001 }); }
+  else if (k === 'chi') { nz(t, 0.018, 0.16, { type: 'bandpass', f0: rand(2200, 2900), q: 1.5, attack: 0.001 }); nz(t, 0.04, 0.2, { type: 'bandpass', f0: 300, q: 3, attack: 0.001 }); }
+  else nz(t, 0.06, 0.12, { f0: k === 'co' ? 1300 : 600, attack: 0.008 });
+}
+/* mỗi lần tay nhích: x, y tính theo điểm ảnh. Không có x thì là máy tự vẽ */
+function pnMove(x, y, er) {
+  if (!ok()) return; const n = performance.now(), P = pnOn(pnKind(er)), o = PNK[P.k], t = AC.currentTime; let sp = rand(350, 900);
+  if (x !== undefined) { const dt = n - (P.n || 0); sp = P.x === undefined || dt > 250 ? 200 : Math.hypot(x - P.x, y - P.y) / Math.max(6, dt) * 1000; P.x = x; P.y = y; } P.n = n;
+  P.v = lerp(P.v, clamp(sp / 1100, 0.04, 1.5), 0.45); const u = Math.min(1, P.v), big = clamp((szi - 1) * 0.08, -0.08, 0.16), vol = o.v * (0.16 + 0.84 * Math.pow(u, 0.7)) * (1 + big);
+  const g = P.g.gain; if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(t); else { const c = g.value; g.cancelScheduledValues(t); g.setValueAtTime(c, t); } g.setTargetAtTime(vol, t, 0.014); g.setTargetAtTime(0, t + (x === undefined ? 0.13 : 0.075), 0.03);
+  P.f.frequency.setTargetAtTime(lerp(o.lo, o.hi, u), t, 0.03); P.s.playbackRate.setTargetAtTime(0.78 + P.v * 0.38 - big * 0.5, t, 0.04);
+}
+function pnUp() { if (!PN || !AC) return; const t = AC.currentTime, g = PN.g.gain, c = g.value; g.cancelScheduledValues(t); g.setValueAtTime(c, t); g.setTargetAtTime(0, t, 0.018); }
+/* nạp sẵn lúc vào màn để nét đầu tiên không bị khựng */
+function pnWarm() { if (!ok()) return; [pnKind(), pnKind(1)].forEach((k, i) => setTimeout(() => { try { pnBuf(k); } catch (e) { } }, 250 + i * 200)); }
+
 /* ---------- bố cục, nút ---------- */
 function layout() {
   const top = hudBottom(8), camOn = ctlMode === 'camera', low = isLow(), nar = W < 760 && !low, m = low ? 6 : 10; let bh = low ? 38 : nar ? 44 : 54; const camW = camOn ? (W <= 560 ? 126 : 172) : 0; btns = []; const drawing = (free && (scene === 'draw' || scene === 'trace')) || (!free && phase === 'draw'); let y = H - m - bh;
@@ -4718,7 +4760,7 @@ function act(id, b) {
 const toW = (x, y) => { const p = [(x - V.x) / V.k, (y - V.y) / V.k], l = !free && LEVELS[LV]; return l && l.map ? l.map(p) : xs() && xs().map ? xs().map(p) : p; };
 const canDraw = () => xs() ? xs().can() : free ? scene === 'draw' || scene === 'trace' || scene === 'brain' && BQ && BQ.q && BQ.q.draw && BQ.st === 'ask' : phase === 'draw' && !won;
 function down(x, y, _h, e) {
-  const b = (palOpen ? btns.slice().reverse() : btns).find(b => inR(b, x, y, palOpen && b.id === 'pc' ? 0 : 3)); if (b) return act(b.id, b); if (palOpen) { palOpen = false; layout(); return; } if (auto) { autoEnd(); return; } if (scene === 'nap' && free && NP && NP.st === 'draw' && y < brP().y && y > area.y && x < brP().x + (W < 760 ? 92 : 110) && hintGo()) return; if (xs() && xs().pen) { xs().pen.down(x, y, e ? e.pointerId : 'h'); return; } if (canDraw()) { if (xs() ? !xs().inn(x, y) : y < (free && scene === 'brain' ? brP().y : !free && !isLow() ? area.y + askH() - 20 : area.y) || y > area.y + area.h + 4) return; if (tool === 'fi' && scene !== 'brain' && !xs()) { pour(toW(x, y)); return; } snap(); if (tool === 'er') { rubbing = true; rub(toW(x, y), true); return; } cur = { c: free && /brain|nap/.test(scene) && !(scene === 'nap' && NP.m.pal) ? INK : col, w: free && /brain|nap/.test(scene) ? 6 : SIZES[szi][0] * (free && scene === 'draw' ? 1.2 : 1), p: [toW(x, y)], sx: x, sy: y }; strokes.push(cur); return; }
+  const b = (palOpen ? btns.slice().reverse() : btns).find(b => inR(b, x, y, palOpen && b.id === 'pc' ? 0 : 3)); if (b) return act(b.id, b); if (palOpen) { palOpen = false; layout(); return; } if (auto) { autoEnd(); return; } if (scene === 'nap' && free && NP && NP.st === 'draw' && y < brP().y && y > area.y && x < brP().x + (W < 760 ? 92 : 110) && hintGo()) return; if (xs() && xs().pen) { xs().pen.down(x, y, e ? e.pointerId : 'h'); return; } if (canDraw()) { if (xs() ? !xs().inn(x, y) : y < (free && scene === 'brain' ? brP().y : !free && !isLow() ? area.y + askH() - 20 : area.y) || y > area.y + area.h + 4) return; if (tool === 'fi' && scene !== 'brain' && !xs()) { pour(toW(x, y)); return; } snap(); if (tool === 'er') { rubbing = true; pnDown(1); rub(toW(x, y), true); return; } pnDown(); cur = { c: free && /brain|nap/.test(scene) && !(scene === 'nap' && NP.m.pal) ? INK : col, w: free && /brain|nap/.test(scene) ? 6 : SIZES[szi][0] * (free && scene === 'draw' ? 1.2 : 1), p: [toW(x, y)], sx: x, sy: y }; strokes.push(cur); return; }
   if (free && scene === 'story' && ST) { const a = ST.cast.filter(q => q.on).find(q => Math.abs(x - q.k.x) < q.k.w * ST_S() * q.sc / 2 + 16 && y < q.k.y + 12 && y > q.k.y - q.k.z - (q.k.h + 30) * ST_S() * q.sc); if (a) { a.k.vz = 480 * ST_S(); a.k.z = 1; a.k.wow = a.k.yell = 1; speak(a.k, pick(POKE), 1.6); sfx.cry(a.k); } return; }
   if (free && scene === 'quiz' && QZ && QZ.kr) { QZ.kr.vz = 420; QZ.kr.z = 1; QZ.kr.wow = 1; sfx.cry(QZ.kr); return; }
   if (free && scene === 'birth' && bt > 2.2) { newb.vz = 500 * birthS(); newb.z = 1; newb.wow = newb.yell = 1; sfx.cry(newb); return; }
@@ -4726,16 +4768,16 @@ function down(x, y, _h, e) {
 }
 function move(x, y, _h, e) {
   if (xs() && xs().pen) { xs().pen.move(x, y, e ? e.pointerId : 'h'); return; }
-  if (rubbing) { if (ptr.down) rub(toW(x, y)); return; }
-  if (cur && ptr.down) { if (Math.hypot(x - cur.sx, y - cur.sy) >= 3 && cur.p.length < 700) { const lk = !free && LEVELS[LV].ink; if (lk && inkUsed() > lk) { if (!inkOut) { inkOut = 1; lvSay('Hết mực rồi! Tẩy bớt hoặc bấm con mắt nha.', 6); sfx.pop(0); } return; } inkOut = 0; cur.p.push(toW(x, clamp(y, area.y, area.y + area.h))); cur.sx = x; cur.sy = y; if (clock - tapT > 0.06) { tapT = clock; sfx.scratch(); } } return; }
+  if (rubbing) { if (ptr.down) { rub(toW(x, y)); pnMove(x, y, 1); } return; }
+  if (cur && ptr.down) { if (Math.hypot(x - cur.sx, y - cur.sy) >= 3 && cur.p.length < 700) { const lk = !free && LEVELS[LV].ink; if (lk && inkUsed() > lk) { if (!inkOut) { inkOut = 1; lvSay('Hết mực rồi! Tẩy bớt hoặc bấm con mắt nha.', 6); sfx.pop(0); } return; } inkOut = 0; cur.p.push(toW(x, clamp(y, area.y, area.y + area.h))); cur.sx = x; cur.sy = y; pnMove(x, y); } return; }
   if (grabD && !holdD && (Math.hypot(x - grabD.x, y - grabD.y) > 12 || performance.now() - grabD.t > 400)) { holdD = grabD.d; if (holdD.hi) pop1(holdD); sfx.pop(2); if (holdD.k === 'me' || Math.random() < 0.5) speakD(holdD, rb('mv', ['Dọn nhà hả?', 'Nhẹ tay nha!', 'Đặt tui chỗ mát mát!', 'Ui, bay rồi!'])); }
   if (grab0 && !hold && (Math.hypot(x - grab0.x, y - grab0.y) > 12 || performance.now() - grab0.t > 350)) { hold = grab0.k; if (PL && hold.sk === PL) plOut(hold); else skEnd(hold.sk); hold.act = null; hold.st = 'held'; hold.rot = 0; sfx.cry(hold, 1.4); speak(hold, rb('hd', ['Bay rồi!', 'Thả tui xuống!', 'Cao quá!', 'Wuiiii!', 'Tui sợ độ cao!', 'Nhìn kìa, cái bóng của tui!', 'Hãng hàng không Ngón Tay!', 'Cho tui xuống trạm kế!'])); }
 }
 function hbRow(s) { const a = hbSky({ hb: hbOf(newb) }) ? 'troi' : hbOf(newb), B = (i, l, tip) => ({ id: 'out', i, l, tip, f: 2, col: i === a ? '#ffd23f' : 0 }); return [B('dat', '🌱 Mặt đất', 'Thả xuống đất'), B('nuoc', '🌊 Xuống ao', 'Thả xuống ao'), B('troi', '☁️ Lên trời', 'Thả lên trời'), { id: 'outd', l: '📌 Đứng yên', tip: 'Làm đồ vật đứng yên', f: 1.6 }]; }
 function up(x, y, _h, e) {
   if (xs() && xs().pen) { xs().pen.up(x, y, e ? e.pointerId : 'h'); return; }
-  if (rubbing) { rubbing = false; tplCheck(); if (!free) lvErase(); return; }
-  if (cur) { delete cur.sx; delete cur.sy; cur = null; tplCheck(); if (!free) lvReact(); return; }
+  if (rubbing) { rubbing = false; pnUp(); tplCheck(); if (!free) lvErase(); return; }
+  if (cur) { delete cur.sx; delete cur.sy; cur = null; pnUp(); tplCheck(); if (!free) lvReact(); return; }
   if (holdD) { const d = holdD; holdD = grabD = null; if (inR(busR(), x, y, 10)) { deco = deco.filter(q => q !== d); toast('📦 Đã cất ' + escH(d.k === 'me' ? d.n : PRP[d.k].n.toLowerCase()) + '.'); } else { fixD(d); d.vs = -3; } saveFarm(); hudUp(); return; }
   if (grabD) { useD(grabD.d); grabD = null; return; }
   if (hold) { const k = hold; hold = null; grab0 = null; if (inR(busR(), x, y, 10)) { byeK = k; k.st = 'idle'; k.t = 1; app = 'pause'; showCard(`<h2>Cho ${escH(k.n)} đi chơi xa?</h2><p class="sub">Bạn ấy sẽ lên xe đi luôn, không quay lại nông trại nữa.</p>${mvRow(k)}<button class="btn" data-act="byeNo">🏡 Ở lại chơi</button><button class="btn ghost" data-act="byeYes">🚌 Đi luôn</button>`); return; } if (habDrop(k, x, y)) return; k.st = 'fall'; k.fx = clamp(k.sw || 0, -900, 900) * 0.7; k.vz = clamp(-(k.vy || 0), -300, 900); if (k.z <= 0) k.z = 1; return; }
@@ -4799,7 +4841,7 @@ const GAME = {
     if (a === 'lv' || a === 'chap') { const i = +el.dataset.i; if (a === 'lv') { if (!unlocked(i)) return true; GAME.sel = i; card.querySelectorAll('.lv div').forEach(d => d.classList.toggle('cur', +d.dataset.i === i)); const e = $('lvn'); if (e) e.textContent = `${LEVELS[i].no}: ${LEVELS[i].name}`; } else { card.querySelectorAll('.chs button').forEach((b, j) => b.classList.toggle('on', j === i)); card.querySelectorAll('.lv div').forEach(d => d.classList.toggle('hide', LEVELS[+d.dataset.i].ch !== i)); } return true; }
     return stdAction(a, el);
   },
-  pauseExtra: () => (free ? '' : stdPause()) + `<button class="btn ghost" data-act="nmT">🔤 Ẩn hoặc hiện tên nút lúc chơi</button>`, start() { startLevel(free ? 0 : GAME.sel || 0); if (free) { hudUp(); layout(); if (want) { const m = want; want = ''; setTimeout(() => enter(m), 40); } } banner = null; }, resize: layout, down, move, up, key: keyGo,
+  pauseExtra: () => (free ? '' : stdPause()) + `<button class="btn ghost" data-act="nmT">🔤 Ẩn hoặc hiện tên nút lúc chơi</button>`, start() { pnWarm(); startLevel(free ? 0 : GAME.sel || 0); if (free) { hudUp(); layout(); if (want) { const m = want; want = ''; setTimeout(() => enter(m), 40); } } banner = null; }, resize: layout, down, move, up, key: keyGo,
   update(dt) { banner = null; stdUpdate(dt); if (app === 'menu') return; clock += dt; if (hero) { hero.blink -= dt; if (hero.blink < 0) hero.blink = rand(1.5, 4); } if (says) { says.t += dt; if (says.t > 1.5) says = null; } setView(dt); if (app === 'pause') return; if (auto) autoTick(dt); if (RU) rushTick(dt); if (free) { if (scene === 'farm') farmTick(dt); else if (scene === 'birth') birthTick(dt); else if (scene === 'show') showT += dt; else if (scene === 'story' && ST) storyTick(dt); else if (scene === 'quiz' && QZ) quizTick(dt); else if (scene === 'brain' && BQ) brainTick(dt); else if (xs()) xs().tick(dt); } else if (R) { R.t += dt; LEVELS[LV].tick(dt); winTick(dt); if (!WF) emoTick(dt); } else { lvIdle(); emoTick(dt); } }, draw
 };
 window.__g = { get s() { return { app, free, scene, phase, LV, won, R, n: strokes.length, herd: herd.map(k => [k.n, k.gait, k.own, k.st]), btns: btns.map(b => [b.id, b.x + b.w / 2, b.y + b.h / 2, b.c]), V, area }; }, load: startLevel, set(S) { strokes = S; }, sc: (x, y) => [sx(x), sy(y)], analyze, normalize };
