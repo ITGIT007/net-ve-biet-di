@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="build" content="4e3eb23250fc">
+<meta name="build" content="e56adbc68df6">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#fffdf7">
 <title>Nét Vẽ Biết Đi</title>
@@ -6435,7 +6435,27 @@ function drawLevel(c, t) {
   if (!R) drawTalk(c);
 }
 function drawInk(c) { const l = LEVELS[LV], u = clamp(1 - inkUsed() / l.ink, 0, 1), w = Math.min(190, W * 0.42), x = W / 2 - w / 2, y = area.y + area.h - 18; c.lineWidth = 3; c.strokeStyle = INK; c.fillStyle = '#fffdf6'; roundRect(c, x, y, w, 16, 8); c.fill(); if (u > 0.02) { c.fillStyle = u > 0.35 ? '#43a047' : '#e53935'; roundRect(c, x, y, w * u, 16, 8); c.fill(); } roundRect(c, x, y, w, 16, 8); c.stroke(); txt(c, 'MỰC', x + w / 2, y + 9, 11, INK, { w: 800 }); }
-function draw(c, t) { hook(c); thOn = true; try { draw0(c, t); } finally { thOn = false; } }
+/* ================= GIỮ BỘ NHỚ GỌN CHO MÁY TÍNH BẢNG =================
+   Chữ phập phồng làm cỡ phông lẻ thay đổi từng khung hình; iPad giữ lại mỗi cỡ một bộ phông và một ảnh emoji cho tới khi hết bộ nhớ.
+   Vì vậy: cỡ chữ chỉ nhận một số nấc cố định, emoji vẽ sẵn thành ảnh nhỏ rồi dùng lại. */
+const TCH = matchMedia('(pointer: coarse)').matches, EMS = new Map(); let emB = 0;
+const fzQ = p => p < 12 ? Math.max(0.25, Math.round(p * 4) / 4) : p < 40 ? Math.round(p) : p < 100 ? Math.round(p / 4) * 4 : Math.round(p / 16) * 16;
+(() => {
+  const P = CanvasRenderingContext2D.prototype; if (P._m32) return; P._m32 = 1; const F = Object.getOwnPropertyDescriptor(P, 'font'), ft = P.fillText, FC = new Map();
+  Object.defineProperty(P, 'font', { configurable: true, enumerable: true, get() { return F.get.call(this); }, set(v) { let q = FC.get(v); if (!q) { if (FC.size > 800) FC.clear(); q = String(v).replace(/([\d.]+(?:e-?\d+)?)px/, (a, n) => fzQ(+n) + 'px'); FC.set(v, q); } F.set.call(this, q); } });
+  const EM = /^(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F)(?:\p{Emoji_Modifier}|\uFE0F|\u200D(?:\p{Extended_Pictographic}))*$/u, BK = [24, 48, 96, 160], IS = new Map();
+  const isE = s => { let v = IS.get(s); if (v === undefined) { if (IS.size > 3000) IS.clear(); v = s.length < 15 && EM.test(s); IS.set(s, v); } return v; };
+  P.fillText = function (s, x, y, mw) {
+    s = String(s); if (mw !== undefined || this.textBaseline !== 'middle' || !isE(s)) return mw === undefined ? ft.call(this, s, x, y) : ft.call(this, s, x, y, mw);
+    const m = this.getTransform(), px = parseFloat((F.get.call(this).match(/([\d.]+)px/) || [0, 16])[1]), on = px * Math.hypot(m.a, m.b), b = BK.find(k => k >= on * 0.9); if (!b || !px) return ft.call(this, s, x, y);
+    const key = s + b; let e = EMS.get(key); if (e) { EMS.delete(key); EMS.set(key, e); } else { const n = Math.ceil(b * 1.5), cv = mkCanvas(n, n), g = cv.getContext('2d'); F.set.call(g, `${b}px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000'; ft.call(g, s, n / 2, n / 2); e = { cv, w: g.measureText(s).width / b, n: n * n * 4 }; EMS.set(key, e); emB += e.n; while (emB > 1e7 && EMS.size > 1) { const [k0, o] = EMS.entries().next().value; EMS.delete(k0); emB -= o.n; o.cv.width = o.cv.height = 0; } }
+    const a = this.textAlign, w = e.w * px, d = px * e.cv.width / b, cx = a === 'center' ? x : a === 'right' || a === 'end' ? x - w / 2 : x + w / 2; this.drawImage(e.cv, cx - d / 2, y - d / 2, d, d);
+  };
+  /* màn hình cảm ứng: độ nét 1,5 là đủ mịn cho nét vẽ tay mà chỉ tốn hơn nửa bộ nhớ */
+  if (TCH) { const D = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio'), g0 = D && D.get ? () => D.get.call(window) : (v => () => v)(window.devicePixelRatio || 1), cap = Math.min(screen.width, screen.height) >= 700 ? 1.5 : 2; try { Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => Math.min(g0(), cap) }); } catch (e) { } }
+})();
+let drT = 0; /* trại trên máy cảm ứng vẽ 30 hình mỗi giây cho mát máy */
+function draw(c, t) { if (TCH && c === ctx && free && scene === 'farm' && app === 'play' && ctlMode === 'mouse' && !hold && !RC) { const n = performance.now(); if (n - drT < 26) return; drT = n; } hook(c); thOn = true; try { draw0(c, t); } finally { thOn = false; } }
 function draw0(c, t) {
   if (app === 'menu') { bgDraw(c, 'farm' + th, themed(farmBg)); return; } if (free && scene === 'farm') drawFarm(c, t); else if (free && scene === 'book') drawBook(c, t); else if (free && scene === 'trace') drawTrace(c, t); else if (free && scene === 'show') drawShow(c, t); else if (free && scene === 'story' && ST) drawStory(c, t); else if (free && scene === 'gal') drawGal(c, t); else if (free && scene === 'pic') drawPic1(c, t); else if (free && scene === 'lib') drawLib(c, t); else if (free && scene === 'quiz' && QZ) drawQuiz(c, t); else if (free && scene === 'brain' && BQ) drawBrain(c, t); else if (xs()) xs().draw(c, t); else if (free) drawPaper(c, t); else { drawLevel(c, t); if (!R && LEVELS[LV].ink) drawInk(c); } recFrame(); if (!(won && !free)) drawTools(c, t); if (!free) drawWin(c, t);
   if (says) { const k = Math.min(1, says.t * 8); c.save(); c.globalAlpha = clamp((1.5 - says.t) * 4, 0, 1); c.translate(W / 2, area.y + Math.max(40, askH() * 0.75)); c.rotate(says.r); txt(c, says.s, 0, 0, clamp(W * 0.055, 28, 54) * (k + Math.sin(k * Math.PI) * 0.35), '#ffd23f', { w: 800, st: INK, sw: 10, max: W * 0.86 }); c.restore(); }
